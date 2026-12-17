@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>1 año y 1 mes juntos 🖤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #1a0f0c;
+    --bg-glow: #3a1f17;
+    --cream: #fff1e3;
+    --caramel: #f0c27b;
+    --rose: #ff9fb3;
+    --off: rgba(255, 241, 227, 0.32);
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--cream);
+    font-family: var(--serif);
+    background: radial-gradient(120% 80% at 50% 0%, var(--bg-glow) 0%, var(--bg) 62%) fixed;
+}
+
+.screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    text-align: center;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.screen.out { opacity: 0; transform: translateY(-10px); }
+.screen.enter { animation: enter 0.7s ease both; }
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Botones ---------- */
+.btn {
+    margin: 6px;
+    padding: 13px 26px;
+    font: 600 16px var(--ui);
+    color: #2a130d;
+    background: var(--caramel);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+}
+.btn:hover { transform: scale(1.04); background: #f7d197; }
+.btn:focus-visible, .music-player__toggle:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+.btn.ghost { color: var(--cream); background: transparent; border: 1px solid rgba(255, 241, 227, 0.4); }
+.btn.ghost:hover { background: rgba(255, 241, 227, 0.1); }
+
+/* ---------- Pantalla 1: poema ---------- */
+.intro {
+    margin: 0 0 6px;
+    font: 500 14px var(--ui);
+    letter-spacing: 0.04em;
+    color: var(--caramel);
+}
+.poem-title {
+    margin: 0 0 22px;
+    font-size: clamp(26px, 6.5vw, 40px);
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.poem-card {
+    position: relative;
+    width: min(820px, 100%);
+    max-height: min(52vh, 440px);
+    padding: 26px 8px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(transparent 0, #000 9%, #000 91%, transparent 100%);
+            mask-image: linear-gradient(transparent 0, #000 9%, #000 91%, transparent 100%);
+}
+.poem-card::-webkit-scrollbar { display: none; }
+
+.stanza { flex: 1; min-width: 0; }
+.line {
+    margin: 0.25em 0;
+    font-size: clamp(16px, 3.9vw, 26px);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+/* El relleno de cada palabra crece de izquierda a derecha (efecto karaoke) */
+.w {
+    display: inline-block;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: linear-gradient(90deg, var(--caramel) var(--p, 0%), var(--off) var(--p, 0%));
+    -webkit-background-clip: text;
+            background-clip: text;
+}
+.w.now { filter: drop-shadow(0 0 10px rgba(240, 194, 123, 0.55)); }
+.tail { display: inline-block; opacity: 0; transition: opacity 0.6s ease; }
+.tail.show { opacity: 1; }
+
+/* Cada estrofa es una fila: texto a un lado y su foto al otro (se alternan) */
+.row { display: flex; align-items: center; gap: 18px; margin-bottom: 1.6em; }
+.row:nth-child(even) { flex-direction: row-reverse; }
+.photo { flex: 0 0 34%; margin: 0; opacity: 0; transform: scale(0.95); transition: opacity 0.8s ease, transform 0.8s ease; }
+.photo.show { opacity: 1; transform: none; }
+.photo.gone { display: none; }
+.photo img { display: block; width: 100%; max-height: 36vh; border-radius: 16px; object-fit: contain; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+
+.bar { width: min(820px, 100%); height: 3px; margin: 10px 0 18px; background: rgba(255, 241, 227, 0.14); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; width: 0; height: 100%; background: var(--rose); }
+
+.controls { display: flex; flex-wrap: wrap; justify-content: center; }
+.status { min-height: 1.4em; margin: 8px 0 0; font: 13px var(--ui); color: rgba(255, 241, 227, 0.6); }
+
+/* Modo calibrar (?calibrar=1) */
+.calib { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px; font: 13px var(--ui); color: #fff; background: rgba(0, 0, 0, 0.88); text-align: center; }
+.calib textarea { width: 100%; height: 70px; margin-top: 8px; font: 12px monospace; }
+.line.calib-next { outline: 1px dashed var(--rose); outline-offset: 4px; }
+
+/* ---------- Pantalla 2: propuesta ---------- */
+.anniv { margin: 0 0 8px; font: 500 14px var(--ui); color: var(--caramel); letter-spacing: 0.04em; }
+
+#stageImg {
+    display: block;
+    width: auto;
+    max-width: min(88%, 420px);
+    max-height: 42vh;
+    margin: 0 auto 8px;
+    border-radius: 18px;
+    object-fit: contain;
+}
+
+#question { margin: 10px 0 6px; font-size: clamp(26px, 6vw, 38px); font-weight: 600; }
+
+.answers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; }
+
+#siBtn, #noBtn {
+    max-width: 100%;
+    margin: 10px;
+    color: #fff;
+    border: 2px solid #FFC0CB;
+    border-radius: 12px;
+    cursor: pointer;
+    font: 600 16px var(--ui);
+    white-space: normal;
+    transition: background 0.2s ease;
+}
+#siBtn { padding: 10px 22px; background: #009705; }
+#noBtn { padding: 10px 20px; background: #FF5733; }
+#siBtn:hover { background: #053a03; }
+#noBtn:hover { background: #641e0d; }
+
+#messageContainer {
+    max-width: 640px;
+    margin: 10px 0;
+    font-size: clamp(22px, 5vw, 30px);
+    line-height: 1.3;
+    color: var(--rose);
+    animation: pulse 0.7s infinite alternate ease-in-out;
+}
+.final-note { margin: 4px 0 0; font: 500 16px var(--ui); color: var(--caramel); }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+
+#finalGif { max-width: 80%; max-height: 380px; margin-top: 18px; border-radius: 16px; }
+
+/* ---------- Reproductor de música ---------- */
+.music-player {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(660px, calc(100% - 16px));
+    margin: 22px auto 0;
+    padding: 12px 16px;
+    color: #492b39;
+    background: rgba(255, 248, 251, 0.96);
+    border: 1px solid rgba(225, 157, 185, 0.65);
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    font-family: var(--ui);
+    text-align: left;
+}
+.music-player__disc { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; color: #fff; background: linear-gradient(135deg, #e780a5, #a94b79); border-radius: 50%; font-size: 20px; }
+.music-player__details { flex: 1; min-width: 0; }
+.music-player__title { display: block; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.music-player__status { display: block; margin-top: 3px; color: #936d7e; font-size: 12px; }
+.music-player__toggle { display: grid; flex: 0 0 40px; width: 40px; height: 40px; margin: 0; padding: 0; place-items: center; color: #fff; background: #bd5f87; border: 0; border-radius: 50%; font-size: 16px; cursor: pointer; transition: background 0.2s, transform 0.2s; }
+.music-player__toggle:hover { background: #984365; transform: scale(1.06); }
+.music-player__timeline { display: flex; flex: 1.2; align-items: center; gap: 8px; min-width: 110px; color: #936d7e; font-size: 11px; font-variant-numeric: tabular-nums; }
+.music-player__timeline input { width: 100%; height: 4px; margin: 0; accent-color: #bd5f87; cursor: pointer; }
+
+@media (max-width: 480px) {
+    .music-player { gap: 10px; padding: 10px 12px; }
+    .music-player__timeline { flex: 1; min-width: 90px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .screen, .screen.enter, #messageContainer, .tail, .photo { animation: none; transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ PANTALLA 1: POEMA CON KARAOKE ============ -->
+<main class="screen enter" id="poemScreen">
+    <p class="intro">Para celebrar 1 año y 1 mes juntos</p>
+    <h1 class="poem-title">Poema para mi negrita 🖤</h1>
+
+    <div class="poem-card" id="poemCard" aria-live="off"></div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+
+    <div class="controls">
+        <button class="btn" id="playBtn" type="button">▶ Escuchar mi poema</button>
+        <button class="btn" id="continueBtn" type="button" hidden>Continuar 💌</button>
+        <button class="btn ghost" id="replayBtn" type="button" hidden>Escuchar otra vez</button>
+    </div>
+    <p class="status" id="poemStatus" aria-live="polite"></p>
+</main>
+
+<!-- ============ PANTALLA 2: CELEBRACIÓN DEL MES ============ -->
+<main class="screen" id="proposalScreen" hidden>
+    <p class="anniv">1 año y 1 mes juntos 🖤</p>
+
+    <img id="stageImg" alt="Imagen para ti">
+    <h2 id="question">¿Me acompañas a celebrar un mes más?</h2>
+    <div id="messageContainer" hidden></div>
+
+    <div class="answers" id="answers">
+        <button id="siBtn" type="button">Sí</button>
+        <button id="noBtn" type="button">No</button>
+    </div>
+
+    <section class="music-player" id="musicPlayer" aria-label="Reproductor de música" hidden>
+        <div class="music-player__disc" aria-hidden="true">♫</div>
+        <div class="music-player__details">
+            <span class="music-player__title">Un mes más juntos 🖤</span>
+            <span class="music-player__status" id="musicStatus" aria-live="polite"></span>
+        </div>
+        <button class="music-player__toggle" id="musicToggle" type="button" aria-label="Reproducir música" aria-pressed="false">▶</button>
+        <div class="music-player__timeline">
+            <span id="musicCurrentTime">0:00</span>
+            <input id="musicProgress" type="range" min="0" max="1000" value="0" aria-label="Progreso de la canción">
+            <span id="musicDuration">0:00</span>
+        </div>
+    </section>
+</main>
+
+<audio id="poemAudio" preload="auto"></audio>
+<audio id="backgroundMusic" preload="metadata" loop></audio>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN — lo único que tienes que tocar
+   ===================================================================== */
+
+// Archivo de audio con tu poema (súbelo junto a este index.html, o pon una URL completa).
+const POEM_AUDIO_SRC = 'poema.mp3';
+
+// Música de fondo para la propuesta (la misma que ya tenías).
+const BG_MUSIC_SRC = 'https://github.com/Cotipo12/video/raw/refs/heads/main/ssstik.io_1768968797360.mp3';
+
+// Sincronización exacta (opcional): segundo en que EMPIEZA cada una de las 12 líneas.
+// Si lo dejas vacío, el karaoke se reparte solo según la duración del audio.
+// Para obtener estos números abre la página con  ?calibrar=1  (ver instrucciones en el chat).
+const LINE_STARTS = [];
+
+// Fotos que aparecen al terminar cada estrofa (1ª, 2ª y 3ª), en orden.
+// Súbelas junto al index.html con estos nombres, o cambia aquí las rutas / URLs.
+// Si una foto no existe, simplemente no se muestra.
+const STANZA_IMAGES = ['gatitocora.gif', 'coneji.gif', 'gatitomue.gif'];
+
+// Ajustes finos del reparto automático (segundos de silencio al inicio y al final del audio).
+const LEAD_IN = 0.4;
+const LEAD_OUT = 0.6;
+
+// Duración usada en modo "sin audio" (vista previa cuando el archivo aún no existe).
+const FALLBACK_DURATION = 42;
+
+// Imágenes de la propuesta.
+const INITIAL_IMG = 'gaticorazon.webp';
+const NO_IMAGES = [
+    'https://i.pinimg.com/736x/e1/d0/f4/e1d0f4d8273764b3cf681cc35b1f2476.jpg',
+    'writing-cat.gif',
+    'cat-kiss.gif',
+    'cat-kitten.gif',
+    'madcat.gif',
+    'https://i.pinimg.com/736x/f3/9b/30/f39b3037620d7139f17d819c2cd122c6.jpg' // se queda hasta el final
+];
+const CELEBRATION_GIF = 'https://i.pinimg.com/originals/88/14/9b/88149b0400750578f4d07d9bc3fb0fee.gif';
+
+// Textos del botón "No", en orden (al llegar al último, el ciclo se reinicia).
+const NO_TEXTS = [
+    '¿Segura que no? 🥺',
+    'Piénsalo otra vez, mi negrita',
+    'Un mes más contigo es mi regalo favorito',
+    'Ya me imagino celebrándolo contigo',
+    'Me pondría tristeee :c',
+    'Shi? 🥺',
+    'Cada mes contigo vale la pena',
+    'Contigo hasta los lunes son bonitos',
+    'Tú y yo, un mes más y los que vengan',
+    '¡Dame la oportunidad de consentirte!',
+    '¡Celebremos juntos!',
+    'Siempre te voy a elegir',
+    'No imagino un mes sin ti',
+    'Por favor, di que sí',
+    '¡Brindemos por nuestro amor!',
+    'Solo di que sí, no es mucho',
+    'Si dices que sí, te prometo otro mes increíble'
+];
+
+/* =====================================================================
+   POEMA + KARAOKE
+   ===================================================================== */
+const STANZAS = [
+    ['Mi negrita tan hermosa,', 'mi princesita más preciosa,', 'dices que eres oscurita,', 'pero eres mi luz más bonita.'],
+    ['No me importa si eres canelita,', 'morena, café o chocolatita,', 'porque entre millones de colores,', 'tú eres mi favorito de todos los amores.'],
+    ['Que me den café, que me den chocolatito,', 'que yo ya encontré mi dulce favorito,', 'no quiero azúcar ni otra cosita,', '¡porque mi mayor antojo es mi negrita!']
+];
+
+const poemAudio = document.getElementById('poemAudio');
+const poemCard = document.getElementById('poemCard');
+const playBtn = document.getElementById('playBtn');
+const continueBtn = document.getElementById('continueBtn');
+const replayBtn = document.getElementById('replayBtn');
+const poemStatus = document.getElementById('poemStatus');
+const barFill = document.getElementById('barFill');
+
+const words = [];      // { el, text, line, weight, pause, start, end, p }
+const lineEls = [];
+const photoEls = [];   // una foto por estrofa
+const stanzaLast = []; // índice de la última palabra de cada estrofa
+let tailEl = null;
+
+// Construir el poema en pantalla
+(function buildPoem() {
+    let lineIndex = 0;
+    STANZAS.forEach((stanza, si) => {
+        const stanzaEl = document.createElement('div');
+        stanzaEl.className = 'stanza';
+        stanza.forEach((text, li) => {
+            const lineEl = document.createElement('div');
+            lineEl.className = 'line';
+            const parts = text.split(' ');
+            parts.forEach((part, wi) => {
+                const span = document.createElement('span');
+                span.className = 'w';
+                span.textContent = part;
+                lineEl.appendChild(span);
+                if (wi < parts.length - 1) lineEl.appendChild(document.createTextNode(' '));
+
+                const last = part.slice(-1);
+                let pause = 0;
+                if (wi === parts.length - 1) {
+                    pause = last === ',' ? 3 : 5;               // pausa al final de cada verso
+                    if (li === stanza.length - 1) pause += 4;   // pausa extra al final de la estrofa
+                }
+                words.push({ el: span, text: part, line: lineIndex, weight: Math.max(2, part.length) + 1, pause, start: 0, end: 0, p: -1 });
+            });
+            if (si === STANZAS.length - 1 && li === stanza.length - 1) {
+                tailEl = document.createElement('span');
+                tailEl.className = 'tail';
+                tailEl.textContent = ' ❤️';
+                lineEl.appendChild(tailEl);
+            }
+            stanzaEl.appendChild(lineEl);
+            lineEls.push(lineEl);
+            lineIndex++;
+        });
+        stanzaLast.push(words.length - 1);
+
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.appendChild(stanzaEl);
+
+        const fig = document.createElement('figure');
+        fig.className = 'photo';
+        fig._shown = false;
+        if (STANZA_IMAGES[si]) {
+            const img = document.createElement('img');
+            img.alt = 'Foto ' + (si + 1) + ' de nosotros';
+            img.addEventListener('error', () => { fig.dataset.broken = '1'; fig.classList.add('gone'); });
+            img.src = STANZA_IMAGES[si];
+            fig.appendChild(img);
+        } else {
+            fig.dataset.broken = '1';
+            fig.classList.add('gone');
+        }
+        row.appendChild(fig);
+        poemCard.appendChild(row);
+        photoEls.push(fig);
+    });
+})();
+
+// ----- Reloj: usa el audio; si no existe, un cronómetro de respaldo -----
+let fallback = false, fbPlaying = false, fbStart = 0, fbOffset = 0;
+let playing = false, finished = false, raf = 0, activeLine = -1;
+
+function now() {
+    if (!fallback) return poemAudio.currentTime;
+    return fbPlaying ? fbOffset + (performance.now() - fbStart) / 1000 : fbOffset;
+}
+function duration() {
+    if (fallback) return FALLBACK_DURATION;
+    return Number.isFinite(poemAudio.duration) && poemAudio.duration > 0 ? poemAudio.duration : FALLBACK_DURATION;
+}
+
+// ----- Reparto de tiempos por palabra -----
+function computeTimings() {
+    const D = duration();
+    if (LINE_STARTS.length === lineEls.length) {
+        lineEls.forEach((_, i) => {
+            const ws = words.filter(w => w.line === i);
+            const s = LINE_STARTS[i];
+            const e = Math.max((i + 1 < LINE_STARTS.length ? LINE_STARTS[i + 1] : D) - 0.2, s + 0.3);
+            const total = ws.reduce((a, w) => a + w.weight, 0);
+            let cum = 0;
+            ws.forEach(w => {
+                w.start = s + (cum / total) * (e - s);
+                cum += w.weight;
+                w.end = s + (cum / total) * (e - s);
+            });
+        });
+        return;
+    }
+    const usable = Math.max(1, D - LEAD_IN - LEAD_OUT);
+    const total = words.reduce((a, w) => a + w.weight + w.pause, 0);
+    let cum = 0;
+    words.forEach(w => {
+        w.start = LEAD_IN + (cum / total) * usable;
+        w.end = w.start + (w.weight / total) * usable;
+        cum += w.weight + w.pause;
+    });
+}
+
+function scrollToLine(i) {
+    const el = lineEls[i];
+    poemCard.scrollTo({ top: el.offsetTop - poemCard.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' });
+}
+
+function render(t) {
+    let current = -1, currentLine = -1;
+    for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        const p = t <= w.start ? 0 : t >= w.end ? 100 : ((t - w.start) / (w.end - w.start)) * 100;
+        const pr = Math.round(p * 10) / 10;
+        if (pr !== w.p) { w.p = pr; w.el.style.setProperty('--p', pr + '%'); }
+        if (t >= w.start) { current = i; currentLine = w.line; }
+    }
+    words.forEach((w, i) => w.el.classList.toggle('now', playing && i === current && t < w.end + 0.15));
+    if (currentLine !== activeLine && currentLine >= 0) { activeLine = currentLine; scrollToLine(currentLine); }
+    if (tailEl) tailEl.classList.toggle('show', t >= words[words.length - 1].end);
+
+    // Cada foto aparece (con fade) cuando termina de leerse su estrofa
+    photoEls.forEach((fig, si) => {
+        const show = !fig.dataset.broken && t >= words[stanzaLast[si]].end + 0.3;
+        if (show === fig._shown) return;
+        fig._shown = show;
+        fig.classList.toggle('show', show);
+    });
+    barFill.style.width = Math.min(100, (t / duration()) * 100) + '%';
+}
+
+function tick() {
+    const t = now();
+    render(t);
+    if (fallback && t >= duration()) { finish(); return; }
+    if (playing) raf = requestAnimationFrame(tick);
+}
+
+// ----- Controles -----
+function enterFallback() {
+    if (fallback) return;
+    const resume = playing;
+    fallback = true;
+    fbOffset = 0;
+    computeTimings();
+    poemStatus.textContent = 'No encontré el audio (poema.mp3): se muestra el poema sin voz como vista previa.';
+    if (resume) { fbPlaying = true; fbStart = performance.now(); }
+}
+
+function startPlayback() {
+    playing = true;
+    finished = false;
+    playBtn.textContent = '❚❚ Pausar';
+    computeTimings();
+    if (fallback) {
+        fbPlaying = true; fbStart = performance.now();
+    } else {
+        poemAudio.play().catch(() => { enterFallback(); fbPlaying = true; fbStart = performance.now(); });
+    }
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+}
+
+function pausePlayback() {
+    playing = false;
+    playBtn.textContent = '▶ Seguir escuchando';
+    if (fallback) { fbOffset = now(); fbPlaying = false; } else { poemAudio.pause(); }
+    cancelAnimationFrame(raf);
+    render(now());
+}
+
+function finish() {
+    if (finished) return;
+    finished = true;
+    playing = false;
+    fbPlaying = false;
+    cancelAnimationFrame(raf);
+    render(duration() + 1);
+    playBtn.hidden = true;
+    continueBtn.hidden = false;
+    replayBtn.hidden = false;
+    continueBtn.focus({ preventScroll: true });
+}
+
+function replay() {
+    finished = false;
+    activeLine = -1;
+    fbOffset = 0;
+    if (!fallback) poemAudio.currentTime = 0;
+    poemCard.scrollTo({ top: 0 });
+    continueBtn.hidden = true;
+    replayBtn.hidden = true;
+    playBtn.hidden = false;
+    startPlayback();
+}
+
+playBtn.addEventListener('click', () => (playing ? pausePlayback() : startPlayback()));
+replayBtn.addEventListener('click', replay);
+poemAudio.addEventListener('ended', finish);
+poemAudio.addEventListener('loadedmetadata', computeTimings);
+poemAudio.addEventListener('durationchange', computeTimings);
+poemAudio.addEventListener('error', enterFallback);
+poemAudio.src = POEM_AUDIO_SRC;
+computeTimings();
+render(0);
+
+/* ---------- Modo calibrar: abre la página con ?calibrar=1 ---------- */
+if (new URLSearchParams(location.search).has('calibrar')) {
+    const marks = [];
+    const panel = document.createElement('div');
+    panel.className = 'calib';
+    panel.innerHTML = '<div id="calibText"></div><button class="btn" id="calibBtn" type="button">Marcar inicio de la línea</button><textarea id="calibOut" readonly hidden></textarea>';
+    document.body.appendChild(panel);
+    const calibText = panel.querySelector('#calibText');
+    const calibBtn = panel.querySelector('#calibBtn');
+    const calibOut = panel.querySelector('#calibOut');
+    const refresh = () => {
+        lineEls.forEach((l, i) => l.classList.toggle('calib-next', i === marks.length));
+        calibText.textContent = marks.length < lineEls.length
+            ? 'Reproduce el poema y toca el botón justo cuando empiece la línea ' + (marks.length + 1) + ' de ' + lineEls.length + ' (la que tiene borde punteado).'
+            : 'Listo. Copia esto y pégalo en LINE_STARTS:';
+    };
+    calibBtn.addEventListener('click', () => {
+        if (marks.length >= lineEls.length) return;
+        marks.push(Math.round(now() * 100) / 100);
+        if (marks.length === lineEls.length) {
+            calibBtn.hidden = true;
+            calibOut.hidden = false;
+            calibOut.value = 'const LINE_STARTS = [' + marks.join(', ') + '];';
+        }
+        refresh();
+    });
+    refresh();
+}
+
+/* =====================================================================
+   TRANSICIÓN A LA PROPUESTA
+   ===================================================================== */
+const poemScreen = document.getElementById('poemScreen');
+const proposalScreen = document.getElementById('proposalScreen');
+
+continueBtn.addEventListener('click', () => {
+    poemAudio.pause();
+    poemScreen.classList.add('out');
+    setTimeout(() => {
+        poemScreen.hidden = true;
+        proposalScreen.hidden = false;
+        proposalScreen.classList.add('enter');
+        window.scrollTo(0, 0);
+    }, 500);
+});
+
+/* =====================================================================
+   PROPUESTA ("Sí" / "No")
+   ===================================================================== */
+const stageImg = document.getElementById('stageImg');
+const siBtn = document.getElementById('siBtn');
+const noBtn = document.getElementById('noBtn');
+const question = document.getElementById('question');
+const messageContainer = document.getElementById('messageContainer');
+let noClicks = 0;
+
+stageImg.src = INITIAL_IMG;
+// Precargar para que los cambios sean instantáneos
+[...NO_IMAGES, CELEBRATION_GIF].forEach(src => { const im = new Image(); im.src = src; });
+
+function sizeYesButton(n) {
+    // Crece con cada "No", pero con tope según el ancho de pantalla para que nunca tape todo
+    const cap = Math.max(40, Math.min(window.innerWidth * 0.16, 130));
+    const font = n === 0 ? 16 : Math.min(30 + n * 10, cap);
+    siBtn.style.fontSize = font + 'px';
+    siBtn.style.padding = (font * 0.5) + 'px ' + (font * 0.8) + 'px';
+}
+
+noBtn.addEventListener('click', () => {
+    const i = noClicks;
+    noBtn.textContent = NO_TEXTS[i];
+    noBtn.style.backgroundColor = '#F1330A';
+
+    if (i < NO_TEXTS.length - 1) {
+        stageImg.src = NO_IMAGES[Math.min(i, NO_IMAGES.length - 1)];
+        sizeYesButton(i + 1);
+        noClicks++;
+    } else {
+        // Última frase: se reinicia el ciclo
+        stageImg.src = INITIAL_IMG;
+        sizeYesButton(0);
+        noClicks = 0;
+    }
+});
+
+siBtn.addEventListener('click', () => {
+    stageImg.hidden = true;
+    question.hidden = true;
+    document.getElementById('answers').hidden = true;
+
+    messageContainer.hidden = false;
+    messageContainer.textContent = '¡Sabía que dirías que sí! Gracias por regalarme un mes más a tu lado.';
+
+    const note = document.createElement('p');
+    note.className = 'final-note';
+    note.textContent = 'Feliz 1 año y 1 mes, mi negrita 🖤';
+    messageContainer.after(note);
+
+    const gif = document.createElement('img');
+    gif.id = 'finalGif';
+    gif.src = CELEBRATION_GIF;
+    gif.alt = 'Celebración';
+    note.after(gif);
+
+    // La canción solo empieza ahora
+    document.getElementById('musicPlayer').hidden = false;
+    startMusic();
+});
+
+/* =====================================================================
+   REPRODUCTOR DE MÚSICA (propuesta)
+   ===================================================================== */
+const backgroundMusic = document.getElementById('backgroundMusic');
+const musicToggle = document.getElementById('musicToggle');
+const musicStatus = document.getElementById('musicStatus');
+const musicProgress = document.getElementById('musicProgress');
+const musicCurrentTime = document.getElementById('musicCurrentTime');
+const musicDuration = document.getElementById('musicDuration');
+backgroundMusic.src = BG_MUSIC_SRC;
+
+function formatMusicTime(seconds) {
+    if (!Number.isFinite(seconds)) return '0:00';
+    return Math.floor(seconds / 60) + ':' + Math.floor(seconds % 60).toString().padStart(2, '0');
+}
+
+function updateMusicControls() {
+    const isPlaying = !backgroundMusic.paused;
+    musicToggle.textContent = isPlaying ? '❚❚' : '▶';
+    musicToggle.setAttribute('aria-label', isPlaying ? 'Pausar música' : 'Reproducir música');
+    musicToggle.setAttribute('aria-pressed', String(isPlaying));
+    if (isPlaying) musicStatus.textContent = 'Reproduciendo';
+    musicCurrentTime.textContent = formatMusicTime(backgroundMusic.currentTime);
+    musicDuration.textContent = formatMusicTime(backgroundMusic.duration);
+    musicProgress.value = Number.isFinite(backgroundMusic.duration) && backgroundMusic.duration > 0
+        ? String(Math.round((backgroundMusic.currentTime / backgroundMusic.duration) * 1000))
+        : '0';
+}
+
+function startMusic() {
+    backgroundMusic.play().catch((error) => {
+        musicStatus.textContent = 'Toca ▶ para reproducir la canción';
+        console.error('No se pudo reproducir la música:', error);
+    });
+}
+
+musicToggle.addEventListener('click', () => (backgroundMusic.paused ? startMusic() : backgroundMusic.pause()));
+musicProgress.addEventListener('input', () => {
+    if (Number.isFinite(backgroundMusic.duration) && backgroundMusic.duration > 0) {
+        backgroundMusic.currentTime = (Number(musicProgress.value) / 1000) * backgroundMusic.duration;
+    }
+});
+backgroundMusic.addEventListener('play', updateMusicControls);
+backgroundMusic.addEventListener('pause', () => { updateMusicControls(); musicStatus.textContent = 'En pausa'; });
+backgroundMusic.addEventListener('timeupdate', updateMusicControls);
+backgroundMusic.addEventListener('loadedmetadata', updateMusicControls);
+backgroundMusic.addEventListener('error', () => { musicStatus.textContent = 'No se pudo cargar la canción'; });
+</script>
+</body>
+</html>
